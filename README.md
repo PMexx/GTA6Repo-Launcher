@@ -1,6 +1,6 @@
 # GTA6Repo Launcher
 
-Portable single-file Windows desktop launcher (`.exe`, no installer) for running **GTA VI** across PC emulator forks and managing verified mods from [gta6repo.com](https://gta6repo.com/launcher).
+Portable single-file Windows desktop launcher (`.exe`, no installer) for running emulator forks and managing verified mods from [gta6repo.com](https://gta6repo.com/launcher).
 
 ---
 
@@ -13,15 +13,15 @@ Portable single-file Windows desktop launcher (`.exe`, no installer) for running
 - **Conflict Detection & Mod Profiles:** Detects overlapping overlay files before launch, supports per-mod enable/disable, load-order sorting, a quick **Modded / Vanilla** toggle, and an integrated `.ini` config editor.
 - **Fork Lifecycle Management:** Download, update, link a local emulator folder, import a fork `.zip`, or safely delete/unlink installed forks.
 - **Saves, Keybindings & Diagnostics:** Cross-fork save backup & sync, visual `bindings.ini` keybinding editor, live game/loader logs, and a 1-click GPU preference fix for `0x887A0004` crashes.
-- **In-App Self-Updater & Themes:** Automatically notifies and updates in-place, with **TR / EN** languages and **Light (Vice Pastel) / Dark (Vice Night)** themes.
+- **In-App Self-Updater & Themes:** Automatically notifies and updates in-place, with **TR / EN** languages and **Light / Dark** themes.
 
 ---
 
 ## Download & Quick Start
 
 1. Download the latest portable `GTA6Repo-Launcher.exe` from **[Releases](../../releases/latest)** or **[gta6repo.com/launcher](https://gta6repo.com/launcher)**.
-2. Run `GTA6Repo-Launcher.exe` (no installation wizard needed; `gta6repo://` protocol is registered automatically).
-3. Select your `game_scarlett_master.exe` path, pick your GPU-matched emulator fork, and launch.
+2. Run `GTA6Repo-Launcher.exe` (no installation wizard needed; the `gta6repo://` protocol is registered automatically).
+3. Select your game executable (`game_scarlett_master.exe`), pick your GPU-matched emulator fork, and launch.
 
 ---
 
@@ -49,4 +49,3 @@ Output executable: `dist\GTA6Repo-Launcher.exe`
 
 ## License
 Licensed under **GPL-3.0-or-later**.
-
