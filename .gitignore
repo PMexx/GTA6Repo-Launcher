@@ -1,0 +1,9 @@
+/target/
+/node_modules/
+/dist-ui/
+/.superpowers/
+/dist/*.exe
+/dist/*.msi
+/dist/*.zip
+*.pdb
+*.log

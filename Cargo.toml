@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/gta6repo-loader",
+    "src-tauri",
+]
+
+[workspace.package]
+version = "1.6.10"
+edition = "2024"
+license = "GPL-3.0-or-later"
