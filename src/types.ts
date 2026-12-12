@@ -619,3 +619,9 @@ export interface CoopJoinResult {
   relay?: CoopRelayInfo | null;
   diff?: CoopEnvDiff | null;
 }
+
+export interface CoopPingResult {
+  ok: boolean;
+  rtt_ms?: number | null;
+  error?: string | null;
+}

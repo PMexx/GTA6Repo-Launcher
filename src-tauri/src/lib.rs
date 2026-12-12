@@ -153,6 +153,7 @@ pub fn run() {
             coop::coop_leave_lobby,
             coop::coop_set_in_game_code,
             coop::coop_sync_to_lobby,
+            coop::coop_ping_relay,
         ])
         .run(tauri::generate_context!())
         .expect("error while running GTA6Repo Launcher");

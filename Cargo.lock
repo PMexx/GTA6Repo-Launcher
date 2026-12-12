@@ -1434,7 +1434,7 @@ dependencies = [
 
 [[package]]
 name = "gta6repo-launcher"
-version = "1.6.10"
+version = "1.6.11"
 dependencies = [
  "base64 0.22.1",
  "gta6repo-loader",
@@ -1457,7 +1457,7 @@ dependencies = [
 
 [[package]]
 name = "gta6repo-loader"
-version = "1.6.10"
+version = "1.6.11"
 dependencies = [
  "serde",
  "serde_json",

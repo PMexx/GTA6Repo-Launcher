@@ -117,6 +117,13 @@ pub struct CoopJoinResult {
     pub diff: Option<CoopEnvDiff>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CoopPingResult {
+    pub ok: bool,
+    pub rtt_ms: Option<u64>,
+    pub error: Option<String>,
+}
+
 pub fn build_local_coop_manifest(paths: &AppPaths, cfg: &LauncherConfig) -> CoopLocalManifest {
     let forks = auto_detect_local_forks(paths);
     let fork_version = forks
@@ -573,5 +580,73 @@ pub async fn coop_sync_to_lobby(
     )?;
 
     Ok(build_local_coop_manifest(&state.paths, &cfg))
+}
+
+#[tauri::command]
+pub async fn coop_ping_relay(host: String, port: u16) -> Result<CoopPingResult, String> {
+    let target = format!("{}:{}", host.trim(), port);
+    let sock = match tokio::net::UdpSocket::bind("0.0.0.0:0").await {
+        Ok(s) => s,
+        Err(e) => {
+            return Ok(CoopPingResult {
+                ok: false,
+                rtt_ms: None,
+                error: Some(format!("UDP bind error: {e}")),
+            })
+        }
+    };
+    if let Err(e) = sock.connect(&target).await {
+        return Ok(CoopPingResult {
+            ok: false,
+            rtt_ms: None,
+            error: Some(format!("UDP connect error: {e}")),
+        });
+    }
+
+    // 24-byte MYRL_MSG_STUN_PROBE (kind = 17)
+    let mut pkt = [0u8; 24];
+    pkt[0..4].copy_from_slice(b"MYRL");
+    pkt[4] = 1;
+    pkt[5] = 17;
+    pkt[6..8].copy_from_slice(&16u16.to_le_bytes());
+    pkt[8..12].copy_from_slice(&0x6736_7270u32.to_le_bytes());
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    pkt[12..20].copy_from_slice(&now_ms.to_le_bytes());
+
+    let t0 = std::time::Instant::now();
+    if let Err(e) = sock.send(&pkt).await {
+        return Ok(CoopPingResult {
+            ok: false,
+            rtt_ms: None,
+            error: Some(format!("UDP send error: {e}")),
+        });
+    }
+
+    let mut buf = [0u8; 128];
+    match tokio::time::timeout(std::time::Duration::from_millis(1500), sock.recv(&mut buf)).await {
+        Ok(Ok(n)) if n >= 8 && &buf[0..4] == b"MYRL" && buf[5] == 18 => Ok(CoopPingResult {
+            ok: true,
+            rtt_ms: Some(t0.elapsed().as_millis().max(1) as u64),
+            error: None,
+        }),
+        Ok(Ok(_)) => Ok(CoopPingResult {
+            ok: false,
+            rtt_ms: None,
+            error: Some("Unexpected UDP reply".to_string()),
+        }),
+        Ok(Err(e)) => Ok(CoopPingResult {
+            ok: false,
+            rtt_ms: None,
+            error: Some(format!("UDP recv error: {e}")),
+        }),
+        Err(_) => Ok(CoopPingResult {
+            ok: false,
+            rtt_ms: None,
+            error: Some("Timeout (UDP 27019)".to_string()),
+        }),
+    }
 }
 
