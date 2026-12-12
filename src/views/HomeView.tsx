@@ -452,6 +452,60 @@ export function HomeView({
         </div>
       )}
 
+      {/* Shareable Play Summary Card */}
+      {(() => {
+        const totalSecs = playtime.total_seconds + (isRunning ? liveSessionSeconds : 0);
+        const topForkEntry = Object.entries(playtime.per_fork_seconds || {}).sort((a, b) => b[1] - a[1])[0];
+        const topForkName = topForkEntry
+          ? forks.find((f) => f.id === topForkEntry[0])?.name || topForkEntry[0]
+          : activeFork?.name || config.selected_fork_id;
+        const summaryLine =
+          lang === "tr"
+            ? `🎮 GTA VI Özeti • Süre: ${formatPlaytime(totalSecs, lang)} • En Çok Kullanılan Fork: ${topForkName} • Aktif Mod: ${enabledMods.length} (gta6repo.com)`
+            : `🎮 GTA VI Play Summary • Time: ${formatPlaytime(totalSecs, lang)} • Top Fork: ${topForkName} • Active Mods: ${enabledMods.length} (gta6repo.com)`;
+
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EAE3F4] bg-white px-4 py-2.5 text-xs shadow-sm">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 font-bold text-[#14111D]">
+                <Clock className="h-3.5 w-3.5 text-[#E11D64]" />
+                {lang === "tr" ? "Oyun Özeti:" : "Play Summary:"}
+              </span>
+              <span className="font-semibold text-[#14111D]">
+                {formatPlaytime(totalSecs, lang)}
+              </span>
+              <span className="text-[#7A7189]">&bull;</span>
+              <span className="text-[#7A7189]">
+                {lang === "tr" ? "Favori Fork:" : "Top Fork:"}{" "}
+                <strong className="text-[#14111D]">{topForkName}</strong>
+              </span>
+              <span className="text-[#7A7189]">&bull;</span>
+              <span className="text-[#7A7189]">
+                {lang === "tr" ? "Aktif Mod:" : "Active Mods:"}{" "}
+                <strong className="text-[#14111D]">{enabledMods.length}</strong>
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(summaryLine);
+                  onToast(
+                    lang === "tr"
+                      ? "Oyun özeti panoya kopyalandı!"
+                      : "Play summary copied to clipboard!"
+                  );
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#EAE3F4] bg-[#F6F3FB] px-2.5 py-1 text-[11px] font-bold text-[#14111D] hover:bg-[#F3EEF9] cursor-pointer"
+              >
+                <Share2 className="h-3 w-3 text-[#E11D64]" />
+                {lang === "tr" ? "Özeti Kopyala" : "Copy Summary"}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Admin-Managed Recommended Fork Notice Strip (Immediately Above Active Emulator Fork) */}
       {forkRecommendation && forkRecommendation.text.trim().length > 0 && (() => {
         const recFork = forkRecommendation.fork_id
