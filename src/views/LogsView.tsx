@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api } from "../api/tauri";
+import { api, type ModRuntimeLogFile } from "../api/tauri";
 import { CrashDoctorCard } from "../components/CrashDoctorCard";
 import { type Lang, t } from "../i18n";
 import type { CrashDiagnosis, CrashHistoryEntry, GameStatusEvent } from "../types";
@@ -68,6 +68,8 @@ export function LogsView({
   const [autoScroll, setAutoScroll] = useState(true);
   const [crashHistory, setCrashHistory] = useState<CrashHistoryEntry[]>([]);
   const [showCrashHistory, setShowCrashHistory] = useState(false);
+  const [runtimeLogs, setRuntimeLogs] = useState<ModRuntimeLogFile[]>([]);
+  const [activeRuntimePath, setActiveRuntimePath] = useState<string>("");
   const consoleRef = useRef<HTMLDivElement>(null);
 
   const refreshLoaderLog = async () => {
@@ -76,6 +78,11 @@ export function LogsView({
       setLoaderLog(snap.loader_log);
       const hist = await api.getCrashHistory();
       setCrashHistory(hist);
+      const rt = await api.getModRuntimeLogs();
+      setRuntimeLogs(rt);
+      if (rt.length > 0 && !rt.some((f) => f.relative_path === activeRuntimePath)) {
+        setActiveRuntimePath(rt[0].relative_path);
+      }
     } catch {
       // ignore
     }
@@ -84,6 +91,22 @@ export function LogsView({
   useEffect(() => {
     refreshLoaderLog();
   }, [liveLines.length, gameStatus.phase]);
+
+  useEffect(() => {
+    if (gameStatus.phase !== "running") return;
+    const id = window.setInterval(() => {
+      api
+        .getModRuntimeLogs()
+        .then((rt) => {
+          setRuntimeLogs(rt);
+          if (rt.length > 0 && !rt.some((f) => f.relative_path === activeRuntimePath)) {
+            setActiveRuntimePath(rt[0].relative_path);
+          }
+        })
+        .catch(() => {});
+    }, 2000);
+    return () => window.clearInterval(id);
+  }, [gameStatus.phase, activeRuntimePath]);
 
   const parsedLines = useMemo(
     () =>
@@ -359,6 +382,78 @@ export function LogsView({
             ))
           )}
         </div>
+      </div>
+
+      {/* Mod Runtime Logs (vise.log, vicehook.log, scripthookvi.log) */}
+      <div className="rounded-xl border border-[#EAE3F4] bg-white p-4 space-y-2.5 shadow-[0_1px_2px_rgba(20,17,29,0.04)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#14111D]">
+            <Terminal className="h-4 w-4 text-[#E11D64]" />
+            <span>
+              {lang === "tr"
+                ? "Mod Runtime Logları (VISE / ViceHook / ScriptHook)"
+                : "Mod Runtime Logs (VISE / ViceHook / ScriptHook)"}
+            </span>
+            {gameStatus.phase === "running" && (
+              <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                LIVE
+              </span>
+            )}
+          </div>
+          {runtimeLogs.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {runtimeLogs.map((rf) => {
+                const isSel = rf.relative_path === activeRuntimePath;
+                return (
+                  <button
+                    key={rf.relative_path}
+                    type="button"
+                    onClick={() => setActiveRuntimePath(rf.relative_path)}
+                    className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-bold transition cursor-pointer ${
+                      isSel
+                        ? "border-[#FBCFE8] bg-[#FCE7F3] text-[#BE1250]"
+                        : "border-[#E2D8F0] bg-[#F9F7FC] text-[#5B546B] hover:bg-[#F3EEF9]"
+                    }`}
+                  >
+                    {rf.relative_path}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+        {(() => {
+          const activeLog =
+            runtimeLogs.find((f) => f.relative_path === activeRuntimePath) ??
+            runtimeLogs[0];
+          if (!activeLog) {
+            return (
+              <div className="text-xs text-[#7C7386]">
+                {lang === "tr"
+                  ? "Aktif fork klasöründe henüz vise.log / vicehook.log / scripthookvi.log oluşmadı."
+                  : "No vise.log / vicehook.log / scripthookvi.log found in the active fork folder yet."}
+              </div>
+            );
+          }
+          return (
+            <div className="max-h-60 overflow-y-auto rounded-lg bg-[#14111D] p-3 font-mono text-[11px] leading-relaxed">
+              {activeLog.tail_lines.length === 0 ? (
+                <div className="text-slate-400">({activeLog.relative_path} is empty)</div>
+              ) : (
+                activeLog.tail_lines.map((line, i) => (
+                  <div
+                    key={i}
+                    className={`px-1.5 py-0.5 rounded ${lineClassForLevel(
+                      classifyLogLine(line)
+                    )}`}
+                  >
+                    {line}
+                  </div>
+                ))
+              )}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Collapsible Crash History Log */}

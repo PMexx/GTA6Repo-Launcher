@@ -1573,6 +1573,88 @@ pub fn get_recent_logs(state: State<'_, Arc<AppState>>) -> LogsSnapshot {
     }
 }
 
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ModRuntimeLogFile {
+    pub name: String,
+    pub relative_path: String,
+    pub size_bytes: u64,
+    pub tail_lines: Vec<String>,
+}
+
+#[tauri::command]
+pub fn get_mod_runtime_logs(state: State<'_, Arc<AppState>>) -> Vec<ModRuntimeLogFile> {
+    let selected_fork_id = state
+        .config
+        .lock()
+        .ok()
+        .map(|c| c.selected_fork_id.clone())
+        .unwrap_or_default();
+    let Some(fork) = load_installed_forks(&state.paths)
+        .into_iter()
+        .find(|f| f.id == selected_fork_id)
+    else {
+        return Vec::new();
+    };
+    let bin_dir = &fork.bin_dir;
+    if !bin_dir.is_dir() {
+        return Vec::new();
+    }
+
+    let mut candidates: Vec<(String, PathBuf)> = Vec::new();
+    let known = [
+        "vise.log",
+        "vicehook.log",
+        "scripthookvi.log",
+        "ScriptHookVI.log",
+        "plugins/gta6-custom-radio/radio.log",
+        "scripts/vise.log",
+    ];
+    for rel in known {
+        let p = bin_dir.join(rel.replace('/', "\\"));
+        if p.is_file() {
+            candidates.push((rel.to_string(), p));
+        }
+    }
+    if let Ok(rd) = std::fs::read_dir(bin_dir) {
+        for entry in rd.flatten() {
+            let p = entry.path();
+            if p.is_file() {
+                let name = p.file_name().and_then(|s| s.to_str()).unwrap_or("");
+                let lc = name.to_ascii_lowercase();
+                if lc.ends_with(".log")
+                    && lc != "gta6repo-loader.log"
+                    && !candidates.iter().any(|(r, _)| r.eq_ignore_ascii_case(name))
+                {
+                    candidates.push((name.to_string(), p));
+                }
+            }
+        }
+    }
+
+    let mut out = Vec::new();
+    for (rel, path) in candidates.into_iter().take(8) {
+        let size_bytes = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+        let raw = std::fs::read(&path).unwrap_or_default();
+        let text = String::from_utf8_lossy(&raw);
+        let mut lines: Vec<String> = text.lines().map(|l| l.to_string()).collect();
+        if lines.len() > 200 {
+            lines = lines.split_off(lines.len() - 200);
+        }
+        let name = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or(&rel)
+            .to_string();
+        out.push(ModRuntimeLogFile {
+            name,
+            relative_path: rel,
+            size_bytes,
+            tail_lines: lines,
+        });
+    }
+    out
+}
+
 #[tauri::command]
 pub fn get_playtime_stats(state: State<'_, Arc<AppState>>) -> PlaytimeState {
     load_playtime_state(&state.paths)

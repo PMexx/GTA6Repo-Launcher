@@ -95,6 +95,7 @@ pub fn run() {
             commands::save_keybindings,
             commands::reset_keybindings_gtav,
             commands::get_recent_logs,
+            commands::get_mod_runtime_logs,
             commands::get_playtime_stats,
             commands::get_account_status,
             commands::exchange_account_code,

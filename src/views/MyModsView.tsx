@@ -122,7 +122,15 @@ export function MyModsView({
             setIsExternalZipHover(false);
             const zips = (payload.paths || []).filter((p) => {
               const lc = p.toLowerCase();
-              return lc.endsWith(".zip") || lc.endsWith(".7z") || lc.endsWith(".rar");
+              return (
+                lc.endsWith(".zip") ||
+                lc.endsWith(".7z") ||
+                lc.endsWith(".rar") ||
+                lc.endsWith(".asi") ||
+                lc.endsWith(".dll") ||
+                lc.endsWith(".luau") ||
+                lc.endsWith(".lua")
+              );
             });
             if (zips.length === 0) return;
             try {

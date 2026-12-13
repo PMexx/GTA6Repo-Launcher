@@ -200,6 +200,26 @@ fn extract_rar_safely(archive_path: &Path, dest_dir: &Path) -> Result<(), String
 }
 
 pub fn extract_zip_safely(zip_path: &Path, dest_dir: &Path) -> Result<(), String> {
+    let ext_lc = zip_path
+        .extension()
+        .and_then(|s| s.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if matches!(ext_lc.as_str(), "asi" | "dll" | "luau" | "lua") {
+        let fname = zip_path
+            .file_name()
+            .ok_or_else(|| format!("Invalid mod file path: {}", zip_path.display()))?;
+        let target_dir = if matches!(ext_lc.as_str(), "luau" | "lua") {
+            dest_dir.join("scripts")
+        } else {
+            dest_dir.to_path_buf()
+        };
+        std::fs::create_dir_all(&target_dir)
+            .map_err(|e| format!("Failed creating {}: {e}", target_dir.display()))?;
+        std::fs::copy(zip_path, target_dir.join(fname))
+            .map_err(|e| format!("Failed copying {}: {e}", zip_path.display()))?;
+        return Ok(());
+    }
     if is_7z_magic(zip_path) {
         return extract_7z_safely(zip_path, dest_dir);
     }
@@ -517,7 +537,9 @@ pub fn install_mod_from_zip(
                     continue;
                 }
                 let staged_rel = normalize_staged_rel_path(&rel_str);
-                if !staged_rel.is_empty() {
+                if !staged_rel.is_empty()
+                    && !overlays.iter().any(|x: &String| x.eq_ignore_ascii_case(&staged_rel))
+                {
                     overlays.push(staged_rel);
                 }
             }
@@ -876,6 +898,10 @@ pub fn prepare_mods_for_launch(
         .any(|m| m.overlay_files.iter().any(|r| r.eq_ignore_ascii_case("winmm.dll")));
 
     let mut active_plugins = Vec::new();
+    let has_dedicated_vise = mods
+        .iter()
+        .any(|m| m.enabled && m.slug == "vise-script-engine-luau-mod-runtime");
+
     for m in mods.iter().filter(|m| m.enabled) {
         match m.kind {
             ModKind::VisePlugin | ModKind::AsiPlugin => {
@@ -902,6 +928,9 @@ pub fn prepare_mods_for_launch(
                         .to_ascii_lowercase();
                     if fname_lc.ends_with(".g6mod.dll")
                         || SYSTEM_PROXY_DLLS.iter().any(|&p| p == fname_lc)
+                        || (has_dedicated_vise
+                            && m.slug != "vise-script-engine-luau-mod-runtime"
+                            && (fname_lc == "vise_core.dll" || fname_lc == "vise-luau.asi"))
                     {
                         continue;
                     }
@@ -1030,10 +1059,22 @@ pub fn preview_local_mod_archive(
         .map(|b| b.into_iter().take(8).collect::<Vec<u8>>())
         .unwrap_or_default();
 
+    let is_single_mod_file = lower_name.ends_with(".asi")
+        || lower_name.ends_with(".dll")
+        || lower_name.ends_with(".luau")
+        || lower_name.ends_with(".lua");
     let is_7z = lower_name.ends_with(".7z") || head.starts_with(&[0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C]);
     let is_rar = lower_name.ends_with(".rar") || head.starts_with(b"Rar!");
 
-    if is_7z {
+    if is_single_mod_file {
+        let size = std::fs::metadata(archive_path).map(|m| m.len()).unwrap_or(0);
+        let rel = if lower_name.ends_with(".luau") || lower_name.ends_with(".lua") {
+            format!("scripts/{file_name}")
+        } else {
+            file_name.clone()
+        };
+        raw_entries.push((rel, size));
+    } else if is_7z {
         let mut temp_read: Vec<(String, u64)> = Vec::new();
         let _ = sevenz_rust::decompress_file_with_extract_fn(
             archive_path,

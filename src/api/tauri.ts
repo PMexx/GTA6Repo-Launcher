@@ -65,6 +65,13 @@ export interface LogsSnapshot {
   status: GameStatusEvent;
 }
 
+export interface ModRuntimeLogFile {
+  name: string;
+  relative_path: string;
+  size_bytes: number;
+  tail_lines: string[];
+}
+
 export interface LauncherUpdateInfo {
   latest_version: string;
   download_url: string;
@@ -167,6 +174,7 @@ export const api = {
     invoke<KeyBindingRow[]>("reset_keybindings_gtav"),
 
   getRecentLogs: () => invoke<LogsSnapshot>("get_recent_logs"),
+  getModRuntimeLogs: () => invoke<ModRuntimeLogFile[]>("get_mod_runtime_logs"),
   getPlaytime: () => invoke<PlaytimeState>("get_playtime_stats"),
 
   getAccountStatus: () => invoke<AccountSyncState | null>("get_account_status"),
@@ -371,7 +379,7 @@ export const api = {
     const picked = await open({
       multiple: false,
       directory: false,
-      filters: [{ name: "Mod Archive (.zip, .7z, .rar)", extensions: ["zip", "7z", "rar"] }],
+      filters: [{ name: "Mod Archive / File (.zip, .7z, .rar, .asi, .dll, .luau)", extensions: ["zip", "7z", "rar", "asi", "dll", "luau", "lua"] }],
     });
     return typeof picked === "string" ? picked : null;
   },
