@@ -1,6 +1,7 @@
 import type {
   ForkCatalogEntry,
   ForkFamily,
+  GameServer,
   GpuFilter,
   InstalledMod,
   ModSummary,
@@ -448,4 +449,20 @@ export function classifyLogLine(line: string): LogLineLevel {
     return "loader";
   }
   return "info";
+}
+
+/** Servers matching every word of the query by name, description or tag, in their original order. */
+export function filterGameServers(servers: GameServer[], query: string): GameServer[] {
+  // Drops accents, so that "istanbul" also finds "İstanbul".
+  const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  return servers.filter((s) => {
+    const text = fold([s.name, s.description, ...s.tags].join(" "));
+    return words.every((w) => text.includes(w));
+  });
+}
+
+/** A server that does not report its capacity is never shown as full. */
+export function isServerFull(server: GameServer): boolean {
+  return server.max_players > 0 && server.players >= server.max_players;
 }

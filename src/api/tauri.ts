@@ -348,6 +348,9 @@ export const api = {
     invoke<import("../types").CoopLocalManifest>("coop_sync_to_lobby", { lobby }),
   coopPingRelay: (host: string, port: number) =>
     invoke<import("../types").CoopPingResult>("coop_ping_relay", { host, port }),
+  listGameServers: (refresh: boolean) =>
+    invoke<import("../types").ServerListResponse>("list_game_servers", { refresh }),
+  joinGameServer: (id: string) => invoke<void>("join_game_server", { id }),
 
   pickDllFile: async (dllHintName?: string) => {
     const picked = await open({

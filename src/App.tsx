@@ -65,6 +65,7 @@ import {
 } from "./utils/modHelpers";
 import { GalleryView } from "./views/GalleryView";
 import { CoopView } from "./views/CoopView";
+import { ServersView } from "./views/ServersView";
 import { HomeView } from "./views/HomeView";
 import { LogsView } from "./views/LogsView";
 import { ModHubView } from "./views/ModHubView";
@@ -72,7 +73,7 @@ import { MyModsView } from "./views/MyModsView";
 import { SavesKeysView } from "./views/SavesKeysView";
 import { SettingsView } from "./views/SettingsView";
 
-type TabId = "home" | "modhub" | "mymods" | "coop" | "settings" | "saves" | "gallery" | "logs";
+type TabId = "home" | "modhub" | "mymods" | "coop" | "servers" | "settings" | "saves" | "gallery" | "logs";
 export interface ModUpdateEntry {
   latestVersion: string;
   latestVersionId: number;
@@ -1128,6 +1129,7 @@ export function App() {
       badgeAccent: updateCount > 0,
     },
     { id: "coop", label: "Co-Op (Test)", icon: <Users className="h-4 w-4" /> },
+    { id: "servers", label: t(lang, "navServers"), icon: <Globe className="h-4 w-4" /> },
     { id: "settings", label: t(lang, "navSettings"), icon: <Settings className="h-4 w-4" /> },
     { id: "saves", label: t(lang, "navSavesKeys"), icon: <KeyRound className="h-4 w-4" /> },
     {
@@ -1734,6 +1736,13 @@ export function App() {
                 setConflicts(boot.conflicts);
                 await refreshForks();
               }}
+              notify={showToast}
+            />
+          )}
+          {tab === "servers" && (
+            <ServersView
+              lang={lang}
+              gameRunning={["starting", "compiling-pipelines", "running"].includes(gameStatus.phase)}
               notify={showToast}
             />
           )}

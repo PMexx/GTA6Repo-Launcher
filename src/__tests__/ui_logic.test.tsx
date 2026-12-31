@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SafeMarkdown } from "../components/SafeMarkdown";
 import { DICT, t } from "../i18n";
-import type { ForkCatalogEntry, InstalledMod, ModSummary } from "../types";
+import type { ForkCatalogEntry, GameServer, InstalledMod, ModSummary } from "../types";
 import {
   classifyLogLine,
   computeModInstallStatus,
@@ -10,10 +10,12 @@ import {
   describeKeybindingRow,
   encodeShareableProfileCode,
   filterForksByGpu,
+  filterGameServers,
   formatForkBuildLabel,
   formatPlaytime,
   formatSessionClock,
   groupForksByCategory,
+  isServerFull,
   mapBrowserKeyToEmulatorKey,
   pickPreferredForkInGroup,
   resolveForkCategory,
@@ -250,5 +252,37 @@ describe("Emulator fork category & build grouping", () => {
     // Falls back to "all" when detected GPU has 0 published forks so dropdown is never empty by surprise
     expect(resolveInitialGpuFilter("amd", [f1], null)).toBe("all");
     expect(resolveInitialGpuFilter("nvidia", [f1, amdFork], "all")).toBe("all");
+  });
+});
+
+describe("AmericasM server list", () => {
+  const server = (overrides: Partial<GameServer>): GameServer => ({
+    id: "cta:0",
+    name: "Vice Nights",
+    description: "",
+    tags: [],
+    players: 0,
+    max_players: 64,
+    whitelisted: false,
+    ...overrides,
+  });
+
+  it("finds servers by name, description or tag and keeps their order", () => {
+    const rows = [
+      server({ tags: ["racing"], players: 40 }),
+      server({ name: "İstanbul RP", description: "Serious roleplay" }),
+    ];
+    const names = (query: string) => filterGameServers(rows, query).map((s) => s.name);
+    expect(names(" ")).toEqual(["Vice Nights", "İstanbul RP"]);
+    expect(names("VICE racing")).toEqual(["Vice Nights"]);
+    expect(names("istanbul")).toEqual(["İstanbul RP"]);
+    expect(names("serious")).toEqual(["İstanbul RP"]);
+    expect(names("zzz")).toEqual([]);
+  });
+
+  it("marks a server as full only when its capacity is known and used up", () => {
+    expect(isServerFull(server({ players: 64 }))).toBe(true);
+    expect(isServerFull(server({ players: 63 }))).toBe(false);
+    expect(isServerFull(server({ players: 5, max_players: 0 }))).toBe(false);
   });
 });

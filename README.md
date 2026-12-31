@@ -17,6 +17,7 @@ Portable single-file Windows desktop launcher (`.exe`, no installer) for running
 - **Full Setup & PC Migration Backup (`.ZIP`):** Export or restore all Launcher settings, named mod profiles, `bindings.ini` keybindings, playtime, custom mod `.ini` files, and all fork save slots in a single `.ZIP`—with 1-click auto-reinstall of missing mods on a new PC.
 - **Smart Crash Doctor, Pre-Flight Doctor & Shader Cleaner:** Runs a 5-point pre-flight check (VC++ x64, PE64 game executable, D3D12/DLSS/FSR runtime DLLs, High-Performance GPU binding, free disk space) with 1-click fixes, pinpoints culprit `.asi`/VISE plugins after crashes, and clears per-fork shader caches safely.
 - **In-Game `F12` Screenshot Gallery & Explorer Shortcuts:** Captures lossless `.png` screenshots when pressing `F12` in-game, previews them in a built-in Lightbox Gallery with 1-click Copy Image to Clipboard, and opens game/fork/mod/save/cache/log folders directly in Windows Explorer.
+- **AmericasM Server List:** Lists the public servers of [AmericasM](https://americasm.tech), a separate multiplayer program, with search and player counts; Join opens the server in AmericasM if it is installed.
 - **Discord Rich Presence:** Broadcasts live GTA VI play status, active emulator fork, mod count, elapsed session timer, and clickable [gta6repo.com](https://gta6repo.com/launcher) download buttons on Discord via native Windows IPC (toggleable in Settings).
 - **In-App Self-Updater & Themes:** Automatically notifies and updates in-place, with **TR / EN** languages and **Light / Dark** themes.
 

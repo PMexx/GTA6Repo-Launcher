@@ -598,6 +598,21 @@ export interface CoopEnvDiff {
   extra_mods: CoopModItem[];
 }
 
+export interface GameServer {
+  id: string;
+  name: string;
+  description: string;
+  tags: string[];
+  players: number;
+  max_players: number;
+  whitelisted: boolean;
+}
+
+export interface ServerListResponse {
+  servers: GameServer[];
+  installed: boolean;
+}
+
 export interface CoopStatusResponse {
   ok: boolean;
   relay: CoopRelayInfo;

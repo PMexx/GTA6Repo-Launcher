@@ -10,6 +10,7 @@ pub mod paths;
 pub mod pe_inspect;
 pub mod runtimes;
 pub mod saves_keys;
+pub mod servers;
 pub mod telemetry;
 
 use std::sync::Arc;
@@ -155,6 +156,8 @@ pub fn run() {
             coop::coop_set_in_game_code,
             coop::coop_sync_to_lobby,
             coop::coop_ping_relay,
+            servers::list_game_servers,
+            servers::join_game_server,
         ])
         .run(tauri::generate_context!())
         .expect("error while running GTA6Repo Launcher");
